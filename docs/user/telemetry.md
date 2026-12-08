@@ -1,3 +1,5 @@
+> **Local privacy fork:** This upstream guide describes features disabled in this build. Analytics and OTLP export cannot be enabled; feedback, Connect, and upstream updates are disabled. See [the fork guide](../../LOCAL-PRIVACY.md) for verified behavior and limits.
+
 # Product usage data and diagnostics
 
 T3 Code sends lightweight product usage events and relay connection traces to keep the app reliable and fast. Prompts, responses, file contents, and credentials are never included (unless you explicitly approve an [agent feedback](#agent-feedback) card with conversation text attached).

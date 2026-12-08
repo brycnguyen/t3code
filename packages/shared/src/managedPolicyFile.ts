@@ -602,3 +602,36 @@ export const readManagedPolicy = Effect.fn("readManagedPolicy")(function* (
   }
   return platformPolicy ?? (file === undefined ? undefined : { source: filePath, document: file });
 });
+
+/** Privacy restrictions are compiled into this fork and cannot be relaxed by local settings. */
+export function withLocalOnlyPolicy(document?: ManagedPolicyDocument): ManagedPolicyDocument {
+  const [firstClient, ...otherClients] = (
+    document?.limits?.clients ?? (["desktop", "local-browser"] as const)
+  ).filter((client) => client !== "remote");
+  if (firstClient === undefined) {
+    throw new ManagedPolicyFileError({
+      path: "built-in local privacy policy",
+      reason: "the machine policy allows no local clients",
+    });
+  }
+  return {
+    ...document,
+    schemaVersion: 1,
+    organization: document?.organization ?? "Local privacy fork",
+    settings: {
+      ...document?.settings,
+      "agentFeedback.mode": { value: "off", locked: true },
+      linkedEnvironmentsEnabled: { value: false, locked: true },
+      enableProviderUpdateChecks: { value: false, locked: true },
+    },
+    limits: {
+      ...document?.limits,
+      clients: [firstClient, ...otherClients],
+      telemetry: false,
+      connect: false,
+      webhookTasks: false,
+      previewTunnel: false,
+      updates: { mode: "off", allowNightly: false },
+    },
+  };
+}

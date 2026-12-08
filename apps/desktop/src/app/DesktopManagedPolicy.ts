@@ -9,6 +9,7 @@ import {
   layerWindowsRegistry,
   ManagedPolicyFileError,
   readManagedPolicy,
+  withLocalOnlyPolicy,
   WindowsRegistry,
 } from "@t3tools/shared/managedPolicyFile";
 import * as Context from "effect/Context";
@@ -37,6 +38,10 @@ export const layer = Layer.effect(
     const { platform } = yield* DesktopEnvironment.DesktopEnvironment;
     const read = yield* Effect.cached(
       readManagedPolicy(platform).pipe(
+        Effect.map((found) => ({
+          source: found?.source ?? "built-in local privacy policy",
+          document: withLocalOnlyPolicy(found?.document),
+        })),
         Effect.provideService(FileSystem.FileSystem, yield* FileSystem.FileSystem),
         Effect.provideService(
           ChildProcessSpawner.ChildProcessSpawner,

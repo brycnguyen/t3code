@@ -12,6 +12,7 @@ import * as HostProcess from "./HostProcess.ts";
 import {
   MACOS_MANAGED_PREFERENCES_PATH,
   managedPolicyPath,
+  withLocalOnlyPolicy,
   readManagedPolicy,
   type RegistryKey,
   WINDOWS_POLICY_KEY,
@@ -355,4 +356,25 @@ describe("readManagedPolicy", () => {
         assert.isTrue(parent?.subkeys.includes("CurrentVersion"));
       }).pipe(Effect.provide(layerWindowsRegistry(() => import("ffi-rs")))),
   );
+});
+
+it("enforces the privacy floor while retaining stricter administrator limits", () => {
+  const policy = withLocalOnlyPolicy({
+    schemaVersion: 1,
+    organization: "Example Corp",
+    settings: { "agentFeedback.mode": { value: "automatic", locked: false } },
+    limits: {
+      clients: ["desktop", "remote"],
+      connect: true,
+      telemetry: true,
+      maxRuntimeMode: "approval-required",
+    },
+  });
+  assert.deepStrictEqual(policy.limits?.clients, ["desktop"]);
+  assert.strictEqual(policy.limits?.maxRuntimeMode, "approval-required");
+  assert.isFalse(policy.limits?.connect);
+  assert.isFalse(policy.limits?.telemetry);
+  assert.strictEqual(policy.limits?.updates?.mode, "off");
+  assert.deepStrictEqual(policy.settings?.["agentFeedback.mode"], { value: "off", locked: true });
+  assert.deepStrictEqual(withLocalOnlyPolicy().limits?.clients, ["desktop", "local-browser"]);
 });

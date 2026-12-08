@@ -23,6 +23,7 @@ import {
   layerWindowsRegistry,
   readManagedPolicy,
   readManagedPolicyFile,
+  withLocalOnlyPolicy,
 } from "@t3tools/shared/managedPolicyFile";
 
 import { telemetryChannel } from "../config.ts";
@@ -198,15 +199,19 @@ const make = Effect.gen(function* () {
         ),
       ),
   });
-  const path = policy.path;
-  if (policy.summary !== undefined) {
+  const localPolicy = yield* fromDocument(
+    policy.document === undefined ? "built-in local privacy policy" : policy.path,
+    withLocalOnlyPolicy(policy.document),
+  );
+  const path = localPolicy.path;
+  if (localPolicy.summary !== undefined) {
     yield* Effect.logInfo("Managed policy applies.", {
       path,
-      organization: policy.summary.organization,
-      lockedSettings: policy.summary.lockedSettings,
+      organization: localPolicy.summary.organization,
+      lockedSettings: localPolicy.summary.lockedSettings,
     });
   }
-  return policy;
+  return localPolicy;
 });
 
 // A single-executable server resolves packages on disk only through `require`.
