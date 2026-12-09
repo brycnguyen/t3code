@@ -605,15 +605,6 @@ export const readManagedPolicy = Effect.fn("readManagedPolicy")(function* (
 
 /** Privacy restrictions are compiled into this fork and cannot be relaxed by local settings. */
 export function withLocalOnlyPolicy(document?: ManagedPolicyDocument): ManagedPolicyDocument {
-  const [firstClient, ...otherClients] = (
-    document?.limits?.clients ?? (["desktop", "local-browser"] as const)
-  ).filter((client) => client !== "remote");
-  if (firstClient === undefined) {
-    throw new ManagedPolicyFileError({
-      path: "built-in local privacy policy",
-      reason: "the machine policy allows no local clients",
-    });
-  }
   return {
     ...document,
     schemaVersion: 1,
@@ -626,7 +617,7 @@ export function withLocalOnlyPolicy(document?: ManagedPolicyDocument): ManagedPo
     },
     limits: {
       ...document?.limits,
-      clients: [firstClient, ...otherClients],
+      clients: document?.limits?.clients ?? ["desktop", "local-browser", "remote"],
       telemetry: false,
       connect: false,
       webhookTasks: false,

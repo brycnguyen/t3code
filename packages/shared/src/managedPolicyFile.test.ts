@@ -370,11 +370,27 @@ it("enforces the privacy floor while retaining stricter administrator limits", (
       maxRuntimeMode: "approval-required",
     },
   });
-  assert.deepStrictEqual(policy.limits?.clients, ["desktop"]);
+  assert.deepStrictEqual(policy.limits?.clients, ["desktop", "remote"]);
   assert.strictEqual(policy.limits?.maxRuntimeMode, "approval-required");
   assert.isFalse(policy.limits?.connect);
   assert.isFalse(policy.limits?.telemetry);
   assert.strictEqual(policy.limits?.updates?.mode, "off");
   assert.deepStrictEqual(policy.settings?.["agentFeedback.mode"], { value: "off", locked: true });
-  assert.deepStrictEqual(withLocalOnlyPolicy().limits?.clients, ["desktop", "local-browser"]);
+  assert.deepStrictEqual(withLocalOnlyPolicy().limits?.clients, [
+    "desktop",
+    "local-browser",
+    "remote",
+  ]);
+});
+
+it("permits paired direct clients by default without enabling cloud services", () => {
+  const policy = withLocalOnlyPolicy();
+  assert.deepStrictEqual(policy.limits?.clients, ["desktop", "local-browser", "remote"]);
+  assert.isFalse(policy.limits?.connect);
+  assert.isFalse(policy.limits?.telemetry);
+  assert.isFalse(policy.limits?.previewTunnel);
+  assert.deepStrictEqual(
+    withLocalOnlyPolicy({ schemaVersion: 1, limits: { clients: ["desktop"] } }).limits?.clients,
+    ["desktop"],
+  );
 });
